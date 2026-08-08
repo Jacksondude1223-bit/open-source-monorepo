@@ -5,6 +5,7 @@ import { router } from '~/server/trpc';
 import StringToObjectID from '~/utils/StringToObjectID';
 import { createSessionFromDBUser } from '~/services/auth.service';
 import stripeService from '~/services/stripe.service';
+import { stripeIsTestMode } from '~/services/stripe.service';
 import { env } from '~/services/env';
 import { syncUserInfoOnDemand } from '~/fastifyAPI/sync/sync-user-info';
 
@@ -224,7 +225,7 @@ export const adminUsersRouter = router({
       readminCollections.orders.deleteMany({ userId: user.robloxId }),
     ])
     try {
-      await stripeService.customers.del(env.STRIPE_SECRET.startsWith('sk_test') ? user.testStripeId || '' : user.stripeId || '');
+      await stripeService.customers.del(stripeIsTestMode ? user.testStripeId || '' : user.stripeId || '');
     } catch (e) {
 
     }

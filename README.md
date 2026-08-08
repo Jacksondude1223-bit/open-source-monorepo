@@ -235,7 +235,7 @@ is not blocked.
 | --- | --- | --- | --- |
 | **Roblox Open Cloud** | **Yes** | Login, group reads/writes, ranking, place/universe metadata | `ROBLOX_API_KEY`, `ROBLOX_CLIENT_ID`, `ROBLOX_CLIENT_SECRET`, `ROBLOX_COOKIE`, `ROBLOX_USER_ID` |
 | **Discord application** | **Yes** | Discord login, workspace bot, slash commands, DMs, logging | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_TOKEN`, `DISCORD_PUBLIC_KEY`, `NEXT_PUBLIC_DISCORD_CLIENT_ID` |
-| **Stripe** | Schema-required | Subscription billing. Signups/subscriptions are closed while `READMIN_IS_SHUTTING_DOWN` is true, but the env vars are still validated at boot | `STRIPE_PUBLIC`, `STRIPE_SECRET`, `STRIPE_SIGNING_SECRET` |
+| **Stripe** | Optional | Subscription billing. Premium bills through ReAdmin's own Stripe account, so a self-hosted instance has nothing to sell — leave these unset and billing endpoints report it is unavailable | `STRIPE_PUBLIC`, `STRIPE_SECRET`, `STRIPE_SIGNING_SECRET` |
 | **Bloxlink** | **Yes** (schema) | Discord ID → Roblox ID resolution ([bloxlink.ts](src/services/bloxlink.ts)) | `BLOXLINK_TOKEN` |
 | **PostHog** | Optional | Product analytics. The project key was stripped before open-sourcing and is now an empty string, so nothing is sent anywhere — see §6 | — |
 
@@ -275,6 +275,11 @@ signed PING first. Slash commands are registered by the **sync worker** at start
 before expecting commands to appear.
 
 #### Stripe
+
+**Leave Stripe unset unless you actually want billing.** Do not put placeholders in these variables:
+a fake key is still a key, so `stripeConfigured` turns true and every call becomes a real API request
+that fails. That mattered more than it sounds — `updateStripeUser` runs on *every login*, so
+placeholder keys turned each sign-in into a 401 from Stripe.
 
 - `STRIPE_PUBLIC` doubles as the mode switch: a key starting with `pk_test` selects the test product
   and price IDs ([stripe.service.ts:11-13](src/services/stripe.service.ts#L11-L13)).
@@ -351,7 +356,7 @@ tier is a complete panel.
 | `DISCORD_CLIENT_ID` / `DISCORD_CLIENT_SECRET` / `DISCORD_TOKEN` / `DISCORD_PUBLIC_KEY` | ✅ | See §2.2 |
 | `NEXT_PUBLIC_DISCORD_CLIENT_ID` | ✅ | Same as `DISCORD_CLIENT_ID`; needed at **build** time |
 | `ROBLOX_API_KEY` / `ROBLOX_CLIENT_ID` / `ROBLOX_CLIENT_SECRET` / `ROBLOX_COOKIE` / `ROBLOX_USER_ID` | ✅ | See §2.2 |
-| `STRIPE_PUBLIC` / `STRIPE_SECRET` / `STRIPE_SIGNING_SECRET` | ✅ | See §2.2 |
+| `STRIPE_PUBLIC` / `STRIPE_SECRET` / `STRIPE_SIGNING_SECRET` | Optional | Billing. Unset, billing endpoints report it is unavailable and nothing else is affected. See §2.2 |
 | `BLOXLINK_TOKEN` | ✅ | Bloxlink API v4 token |
 | `OPENSEARCH_URL` / `OPENSEARCH_USERNAME` / `OPENSEARCH_PASSWORD` | Optional | Omit to disable OpenSearch |
 | `SELF_HOSTED` | Optional | `true` on any non-`readmin.app` deployment. Enables workspace import. Inferred if unset. |
