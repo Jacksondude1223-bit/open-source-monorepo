@@ -636,10 +636,31 @@ printf '\n  %s— Bloxlink —%s\n' "$BOLD" "$RESET"
 ask_var BLOXLINK_TOKEN "Bloxlink API v4 token" "" --secret
 
 printf '\n  %s— Stripe (billing) —%s\n' "$BOLD" "$RESET"
-note "Self-hosted instances have no Premium to sell; the placeholders are fine."
-ask_var STRIPE_PUBLIC "Stripe publishable key" "unused"
-ask_var STRIPE_SECRET "Stripe secret key" "unused" --secret
-ask_var STRIPE_SIGNING_SECRET "Stripe webhook signing secret" "unused" --secret
+note "Premium bills through ReAdmin's own Stripe account, so a self-hosted"
+note "instance has nothing to sell. Leave this off unless you know you want it —"
+note "billing pages then say billing is unavailable, and nothing else changes."
+ask_var READMIN_BILLING "Configure Stripe billing? 1 = no, 2 = yes" "1"
+case "${VALUES[READMIN_BILLING],,}" in
+  1|n|no|false) set_var READMIN_BILLING 'false' ;;
+  2|y|yes|true) set_var READMIN_BILLING 'true' ;;
+esac
+while [[ "${VALUES[READMIN_BILLING]}" != "true" && "${VALUES[READMIN_BILLING]}" != "false" ]]; do
+  warn "Answer 1 (no) or 2 (yes)."
+  { (( NON_INTERACTIVE )) || ! have_tty; } && die "READMIN_BILLING must be 1/no or 2/yes."
+  ask_var READMIN_BILLING "Configure Stripe billing? 1 = no, 2 = yes" "1"
+  case "${VALUES[READMIN_BILLING],,}" in
+    1|n|no|false) set_var READMIN_BILLING 'false' ;;
+    2|y|yes|true) set_var READMIN_BILLING 'true' ;;
+  esac
+done
+
+if [[ "${VALUES[READMIN_BILLING]}" == "true" ]]; then
+  ask_var STRIPE_PUBLIC "Stripe publishable key" ""
+  ask_var STRIPE_SECRET "Stripe secret key" "" --secret
+  ask_var STRIPE_SIGNING_SECRET "Stripe webhook signing secret" "" --secret
+else
+  ok "Billing off — no Stripe keys needed."
+fi
 
 printf '\n  %s— OpenSearch (optional) —%s\n' "$BOLD" "$RESET"
 note "Powers Roblox user search. Leave blank to disable it."

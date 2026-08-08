@@ -15,9 +15,12 @@ const envSchema = z.object({
   DISCORD_CLIENT_SECRET: z.string(),
   DISCORD_TOKEN: z.string(),
   ROBLOX_SECRET: z.string(),
-  STRIPE_PUBLIC: z.string(),
-  STRIPE_SECRET: z.string(),
-  STRIPE_SIGNING_SECRET: z.string(),
+  // Billing is optional. Premium bills through ReAdmin's own Stripe account, so
+  // a self-hosted instance has nothing to sell — leave these unset and every
+  // billing path reports that billing is off. See services/stripe.service.ts.
+  STRIPE_PUBLIC: z.string().optional(),
+  STRIPE_SECRET: z.string().optional(),
+  STRIPE_SIGNING_SECRET: z.string().optional(),
   JSON_WEB_TOKEN_SECRET: z.string(),
   // Where uploaded files live: 's3' (any S3-compatible bucket, the default) or
   // 'local' (this server's own disk, served by the API — see services/storage).
