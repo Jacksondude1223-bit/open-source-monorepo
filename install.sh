@@ -441,6 +441,12 @@ set_var() {
   VALUES["$1"]="$2"
 }
 
+# Drop a key this installer manages but is deliberately not writing — a section
+# that has been switched off. Without this the "keep what we do not manage" pass
+# at the end copies the old value straight back, so turning billing or S3 off
+# would leave their credentials in place and still active.
+forget_var() { unset "CURRENT[$1]"; }
+
 ask_var() { # ask_var <KEY> <prompt> [default] [--secret] [--optional]
   local key="$1" prompt="$2" default="${3:-}" secret=0 optional=0 value=""
   shift 3 2>/dev/null || shift $#
@@ -575,6 +581,9 @@ if [[ "${VALUES[READMIN_TLS]}" == "true" ]]; then
 else
   ask_url_var NEXT_PUBLIC_PANEL_URL "Public URL of the panel" "http://${PUBLIC_IP}:${PANEL_PORT}"
   ask_url_var NEXT_PUBLIC_API_URL "Public URL of the API" "http://${PUBLIC_IP}:${API_PORT}"
+  forget_var READMIN_PANEL_HOST
+  forget_var READMIN_API_HOST
+  forget_var READMIN_TLS_EMAIL
 fi
 
 printf '\n  %s— MongoDB and Redis —%s\n' "$BOLD" "$RESET"
@@ -606,6 +615,9 @@ done
 if [[ "${VALUES[STORAGE_DRIVER]}" == "local" ]]; then
   ok "Using this server's disk — no S3 credentials needed."
   ask_var STORAGE_LOCAL_PATH "Directory for uploaded files" "/var/lib/readmin/storage"
+  for cdn_key in CDN_ENDPOINT CDN_REIGON CDN_BUCKET_NAME CDN_ACCESS_KEY_ID CDN_SECRET_ACCESS_KEY CDN_URL; do
+    forget_var "$cdn_key"
+  done
   note "Served by the API at ${VALUES[NEXT_PUBLIC_API_URL]}/files — private files"
   note "through expiring signed links, so the directory itself stays unexposed."
 else
@@ -615,6 +627,7 @@ else
   ask_var CDN_ACCESS_KEY_ID "Access key ID" "" --secret
   ask_var CDN_SECRET_ACCESS_KEY "Secret access key" "" --secret
   ask_url_var CDN_URL "Public URL that serves the bucket" "${VALUES[CDN_ENDPOINT]}/${VALUES[CDN_BUCKET_NAME]}"
+  forget_var STORAGE_LOCAL_PATH
 fi
 
 printf '\n  %s— Discord application —%s\n' "$BOLD" "$RESET"
@@ -659,6 +672,9 @@ if [[ "${VALUES[READMIN_BILLING]}" == "true" ]]; then
   ask_var STRIPE_SECRET "Stripe secret key" "" --secret
   ask_var STRIPE_SIGNING_SECRET "Stripe webhook signing secret" "" --secret
 else
+  forget_var STRIPE_PUBLIC
+  forget_var STRIPE_SECRET
+  forget_var STRIPE_SIGNING_SECRET
   ok "Billing off — no Stripe keys needed."
 fi
 
